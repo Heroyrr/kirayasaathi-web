@@ -1,24 +1,22 @@
 import type { Metadata } from 'next'
 import BlogList from '@/components/BlogList'
-import { getAllPosts } from '@/lib/posts'
+import { getPostMetas } from '@/lib/posts'
 
 export const metadata: Metadata = {
-  title: 'Blog: guides for PG owners and landlords in India',
-  description: 'Practical guides on collecting rent, splitting electricity, rent agreements, security deposits and managing tenants and complaints.',
+  title: 'Blog: guides for tenants and property owners',
+  description: 'Plain-language guides on finding a room, renting safely, paying a deposit, and running a PG or flat: rent collection, agreements, electricity and tenant management.',
   alternates: { canonical: '/blog' },
 }
 
-export default function BlogPage() {
-  const posts = getAllPosts()
+export default function Blog() {
   return (
-    <div className="py-16">
+    <div id="blogp">
       <div className="wrap">
-        <div className="mb-10 text-center">
-          <span className="eyebrow">Blog</span>
-          <h1 className="h2 !text-[clamp(32px,5vw,48px)]">Guides for property owners</h1>
-          <p className="sub">Rent, electricity, agreements and tenants, explained simply.</p>
-        </div>
-        <BlogList posts={posts} />
+        <section className="sec" style={{ marginTop: 28 }}>
+          <h1 style={{ font: '800 clamp(24px,3.4vw,34px) var(--hd)' }}>Blog: guides for tenants and property owners</h1>
+          <p>Plain-language guides on finding a room, renting safely, and running a PG or flat.</p>
+          <BlogList posts={getPostMetas()} />
+        </section>
       </div>
     </div>
   )

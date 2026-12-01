@@ -1,48 +1,43 @@
-import { site, wa } from '@/lib/site'
+import { SITE } from '@/lib/config'
+import { fetchLocalities } from '@/lib/data'
+import { localityPath } from '@/lib/format'
 import Link from 'next/link'
-import AndroidIcon from './AndroidIcon'
-import { Brand } from './Logo'
 
-export default function Footer() {
+/**
+ * Same footer as the preview. On the room list the page sets body[data-more="1"] while more properties
+ * can still load, and the CSS hides this footer until the last property is shown.
+ */
+export default async function Footer() {
+  const places = (await fetchLocalities()).slice(0, 6)
   return (
-    <footer className="border-t border-line py-12 text-sm text-mute">
-      <div className="wrap grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
-        <div>
-          <Brand className="text-lg" />
-          <p className="mt-3 max-w-xs">{site.tagline} A simple app for PG owners and landlords in India.</p>
+    <footer className="ft" id="site-footer">
+      <div className="wrap">
+        <div className="fg">
+          <div>
+            <div className="fl">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/logo.png" alt="" width={38} height={38} /><b>{SITE.ownerApp}</b></div>
+            <p style={{ margin: 0, maxWidth: 300, fontSize: 15 }}>Find PGs, rooms and flats for rent. Your enquiry goes straight to the owner.</p>
+          </div>
+          <div>
+            <h4>Quick links</h4>
+            <Link href="/">Search properties</Link>
+            <Link href="/#faq">FAQ</Link>
+            <Link href="/blog">Blog and guides</Link>
+            <Link href="/download">Download Android app</Link>
+            <Link href="/for-owners">For property owners</Link>
+            <Link href="/for-owners#o-pricing">Owner pricing</Link>
+          </div>
+          <div>
+            <h4>Popular areas</h4>
+            {places.map((p) => <Link key={p.city + p.locality} href={localityPath(p.city, p.locality)}>{p.locality}</Link>)}
+          </div>
+          <div>
+            <h4>Contact</h4>
+            <Link href="/for-owners">List your property ({SITE.ownerApp})</Link>
+            <Link href="/download">Download the owner app</Link>
+          </div>
         </div>
-        <div>
-          <h3 className="mb-3 font-semibold text-ink">Product</h3>
-          <ul className="space-y-2">
-            <li><Link href="/#features" className="hover:text-pri">Features</Link></li>
-            <li><Link href="/download" className="inline-flex items-center gap-1.5 font-semibold hover:text-pri"><AndroidIcon size={16} />Download app</Link></li>
-            <li><Link href="/pricing" className="hover:text-pri">Pricing</Link></li>
-            <li><Link href="/reviews" className="hover:text-pri">Reviews</Link></li>
-            <li><Link href="/contact" className="hover:text-pri">Start free trial</Link></li>
-          </ul>
-        </div>
-        <div>
-          <h3 className="mb-3 font-semibold text-ink">Learn</h3>
-          <ul className="space-y-2">
-            <li><Link href="/blog" className="hover:text-pri">Blog</Link></li>
-            <li><Link href="/#how" className="hover:text-pri">How it works</Link></li>
-            <li><Link href="/#faq" className="hover:text-pri">FAQ</Link></li>
-          </ul>
-        </div>
-        <div>
-          <h3 className="mb-3 font-semibold text-ink">Contact</h3>
-          <ul className="space-y-2">
-            <li><a href={wa('Hi KirayaSaathi')} className="hover:text-pri">WhatsApp us</a></li>
-            <li><a href={`mailto:${site.email}`} className="hover:text-pri">{site.email}</a></li>
-            <li><Link href="/privacy" className="hover:text-pri">Privacy policy</Link></li>
-            <li><Link href="/terms" className="hover:text-pri">Terms</Link></li>
-            <li><Link href="/refund" className="hover:text-pri">Refund policy</Link></li>
-            {site.phone ? <li><a href={`tel:+${site.phone}`} className="hover:text-pri">+{site.phone}</a></li> : null}
-            {site.address ? <li className="max-w-[220px]">{site.address}</li> : null}
-          </ul>
-        </div>
+        <div className="cp">© {SITE.name}, a {SITE.ownerApp} service. Every enquiry is sent to the property owner only.</div>
       </div>
-      <div className="wrap mt-10 border-t border-line pt-6">© {new Date().getFullYear()} {site.name}. All rights reserved.</div>
     </footer>
   )
 }

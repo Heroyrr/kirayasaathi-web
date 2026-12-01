@@ -1,20 +1,21 @@
-import { faqs } from '@/lib/site'
-import Reveal from './Reveal'
+import JsonLd from './JsonLd'
 
-export default function FAQ() {
+export type FaqItem = { q: string; a: string }
+
+/** visible FAQ + FAQPage structured data (Google can show these answers in search) */
+export default function Faq({ items, title = "Frequently asked questions", sub, id = "faq" }: { items: FaqItem[]; title?: string; sub?: string; id?: string }) {
   return (
-    <div className="mx-auto max-w-[760px]">
-      {faqs.map((f, i) => (
-        <Reveal key={f.q} delay={i * 40}>
-          <details className="group mb-3 rounded-2xl border border-line bg-card px-5 py-4">
-            <summary className="flex cursor-pointer list-none items-center justify-between font-semibold">
-              {f.q}
-              <span className="ml-3 text-pri transition group-open:rotate-45" aria-hidden="true">＋</span>
-            </summary>
-            <p className="mt-3 text-mute">{f.a}</p>
-          </details>
-        </Reveal>
+    <section className="sec" id={id} aria-labelledby="faq-h">
+      <h2 id="faq-h">{title}</h2>
+      {sub && <p>{sub}</p>}
+      {items.map((f) => (
+        <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>
       ))}
-    </div>
+      <JsonLd data={{
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: items.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+      }} />
+    </section>
   )
 }

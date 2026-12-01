@@ -1,29 +1,39 @@
-import { marked } from 'marked'
-import type { Post } from './post-types'
-import data from './posts-data.json'
+import raw from '@/content/posts.json'
 
-// keeps old imports like `import { formatDate } from '@/lib/posts'` working in server files
-export { formatDate } from './post-types'
-export type { Post } from './post-types'
-
-// posts-data.json is made from content/blog/*.md by scripts/gen-posts.mjs (runs before dev and build).
-// No file reading at runtime, so it also works on Cloudflare Workers.
-type Raw = Omit<Post, 'readingMinutes'> & { content: string }
-const raw = data as Raw[]
-
-function toPost(r: Raw): Post {
-  const words = r.content.trim().split(/\s+/).length
-  const { content: _c, ...rest } = r
-  return { ...rest, readingMinutes: Math.max(1, Math.ceil(words / 200)) }
+export type Post = {
+  slug: string
+  title: string
+  description: string
+  category: string
+  date: string
+  emoji: string
+  /** t = tenants, o = owners */
+  a: 't' | 'o'
+  keywords: string[]
+  html: string
+  m: number
 }
 
-/** Every article in content/blog, newest first */
-export function getAllPosts(): Post[] {
-  return raw.map(toPost).sort((a, b) => (a.date < b.date ? 1 : -1))
-}
+/** the posts were written with in-page links; turn them into real URLs */
+const fixLinks = (html: string) =>
+  html
+    .replace(/href="#b-([a-z0-9-]+)"/g, 'href="/blog/$1"')
+    .replace(/href="#owners"/g, 'href="/for-owners"')
+    .replace(/href="#o-pricing"/g, 'href="/for-owners#pricing"')
+    .replace(/href="#o-contact"/g, 'href="/for-owners#start"')
+    .replace(/href="#get-app"/g, 'href="/download"')
+    .replace(/href="#list"/g, 'href="/"')
 
-export function getPost(slug: string): (Post & { html: string }) | null {
-  const r = raw.find((p) => p.slug === slug)
-  if (!r) return null
-  return { ...toPost(r), html: marked.parse(r.content, { async: false }) as string }
-}
+export type PostMeta = Omit<Post, 'html'>
+
+const all: Post[] = (raw as unknown as Post[])
+  .map((p) => ({ ...p, html: fixLinks(p.html) }))
+  .sort((a, b) => (a.date < b.date ? 1 : -1))
+
+export const getPosts = (a?: 't' | 'o') => (a ? all.filter((p) => p.a === a) : all)
+export const getPost = (slug: string) => all.find((p) => p.slug === slug) ?? null
+export const relatedPosts = (p: Post, n = 3) => all.filter((x) => x.a === p.a && x.slug !== p.slug).slice(0, n)
+
+/** list data without the article HTML (the blog list sends this to the browser, so it stays small) */
+export const getPostMetas = (a?: 't' | 'o'): PostMeta[] =>
+  getPosts(a).map(({ html: _html, ...meta }) => meta)
