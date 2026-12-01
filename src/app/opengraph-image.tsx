@@ -15,7 +15,7 @@ export default function Image() {
           </div>
         </div>
         <div style={{ marginTop: 40, fontSize: 52, fontWeight: 700, lineHeight: 1.15 }}>Rent, tenants and payments, made simple.</div>
-        <div style={{ marginTop: 26, fontSize: 30, color: '#BFE0E6' }}>Property management app for PG owners and landlords in India</div>
+        <div style={{ marginTop: 26, fontSize: 30, color: '#BFE0E6' }}>Property management app for PG owners and landlords in India </div>
       </div>
     ),
     { ...size }
