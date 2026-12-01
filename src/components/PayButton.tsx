@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { site, wa } from '@/lib/site'
+import { SITE, wa } from '@/lib/config'
 
 declare global { interface Window { Razorpay?: any } }
 
@@ -36,10 +36,10 @@ export default function PayButton({ token, planName, alreadyPaid }: { token: str
         order_id: o.orderId,
         amount: o.amount,
         currency: 'INR',
-        name: site.name,
+        name: SITE.ownerApp,
         description: o.description,
         prefill: o.prefill,
-        theme: { color: '#0E7C86' },
+        theme: { color: '#1f5c68' },
         modal: { ondismiss: () => setPhase((p) => (p === 'open' ? 'idle' : p)) },
         handler: async (r: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
           setPhase('verifying')
@@ -68,26 +68,26 @@ export default function PayButton({ token, planName, alreadyPaid }: { token: str
 
   if (phase === 'done') {
     return (
-      <div className="mt-7">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#1C9A52] text-3xl text-white">✓</div>
-        <h2 className="mt-4 text-xl font-extrabold">Payment received</h2>
-        <p className="mt-2 text-mute">Your {planName} plan is active. Go back to the {site.name} app: it updates by itself.</p>
-        <a href="ownerapp://plans?paid=1" className="btn-g mt-6 w-full">Open the app</a>
-        <p className="mt-3 text-xs text-mute">If the app does not open, just switch to it from your recent apps.</p>
+      <div className="pdone">
+        <div className="ptick">✓</div>
+        <h2>Payment received</h2>
+        <p className="tmu">Your {planName} plan is active. Go back to the {SITE.ownerApp} app: it updates by itself.</p>
+        <a href="ownerapp://plans?paid=1" className="go tbtn pfull">Open the app</a>
+        <p className="tmu tsm">If the app does not open, just switch to it from your recent apps.</p>
       </div>
     )
   }
 
   const busy = phase === 'starting' || phase === 'open' || phase === 'verifying'
   return (
-    <div className="mt-7">
-      <button onClick={pay} disabled={busy} className="btn-g w-full disabled:opacity-60">
+    <div className="pdone">
+      <button onClick={pay} disabled={busy} className="go pfull">
         {phase === 'starting' ? 'Please wait…' : phase === 'verifying' ? 'Confirming your payment…' : phase === 'open' ? 'Complete the payment…' : 'Pay now'}
       </button>
       {msg ? (
-        <p role="alert" className="mt-4 rounded-2xl bg-soft p-3 text-sm text-[#C0392B]">
+        <p role="alert" className="er perr">
           {msg}{' '}
-          <a href={wa('Hi KirayaSaathi, I had a problem paying for my plan.')} target="_blank" rel="noopener noreferrer" className="font-semibold underline">WhatsApp us</a>
+          <a href={wa(`Hi ${SITE.ownerApp}, I had a problem paying for my plan.`)} target="_blank" rel="noopener noreferrer">WhatsApp us</a>
         </p>
       ) : null}
     </div>

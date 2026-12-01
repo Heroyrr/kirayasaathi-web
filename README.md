@@ -1,79 +1,92 @@
-# KirayaSaathi website
+# GharSaathi website (Next.js 15, App Router, RTK Query, Supabase)
 
-Public marketing website for the KirayaSaathi property management app.
-Built with **Next.js 15 (App Router)** and **Tailwind CSS 3**. Includes light and dark mode, scroll animations, blog (markdown files), reviews and free-trial forms (Supabase), SEO (metadata, sitemap, robots, structured data, share image) and a hidden app download page.
+Tenant site + owner landing for KirayaSaathi. Backend = your Supabase project (only the `api_public_*` functions are used).
 
-## Pages
-| Address | What |
-|---|---|
-| `/` | Home: hero, features, how it works, pricing, blog slider, reviews slider, FAQ |
-| `/pricing` | Plans and pricing questions |
-| `/blog`, `/blog/<slug>` | Blog list with filters, and each article |
-| `/reviews` | Approved reviews and a form to write one |
-| `/contact` | Free-trial request form |
-| `/privacy`, `/terms` | Draft policy pages (have a lawyer review them) |
-| `/pay?t=...` | Plan payment page opened from the app (Razorpay). Hidden from Google. See `RAZORPAY_SETUP.md` |
-| `/download` | Public "Download app" page. The version and APK link are read from Supabase (`supabase/app_download.sql`), so a new release shows here by itself |
-
-## 1. Run it on your computer
-```
+## Run
+```bash
 npm install
-cp .env.example .env.local      (Windows: copy .env.example .env.local)
-npm run dev
+cp .env.example .env.local     # fill Supabase URL, anon key, Google Maps key, site URL
+npm run dev                    # http://localhost:3000
+npm run build && npm start     # production
 ```
-Open http://localhost:3000. Fill `.env.local` first (see the comments inside `.env.example`).
+Optional: run `supabase/24_website_indexes.sql` once in the Supabase SQL Editor (faster search, safe grants).
 
-## 2. Set up the database (reviews and trial requests)
-Supabase > SQL Editor > New query > paste `supabase/website.sql` > Run. Use the same Supabase project as the app.
-The website can only **add** reviews (as "pending") and trial requests. It can read only reviews you published. Nothing else is exposed.
+## What is in it
+| Route | What |
+|---|---|
+| `/` | Room list: search, filters, pagination (loads next page by itself), SEO text, FAQ |
+| `/rooms/[name-area-city-id]` | Property page: gallery, amenities, **Google Map pin**, enquiry, related rooms, JSON-LD |
+| `/rooms-in/[city]` and `/rooms-in/[city]/[area]` | SEO pages like "PG in Sunderpur, Varanasi" (made from `api_public_localities`) |
+| `/for-owners` | Owner landing: features, pricing, FAQ, guides |
+| `/blog`, `/blog/[slug]` | 24 static SEO blogs (tenants + owners), built at deploy time |
+| `/download` | APK link from Supabase `web_app_download()` |
+| `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest`, OG image | automatic |
 
-## 3. Your daily work (SQL Editor, until you build the admin panel)
-```sql
-select * from trial_requests order by created_at desc;                       -- who asked for a trial
-update trial_requests set status = 'contacted' where id = 1;
-select * from reviews where status = 'pending' order by created_at desc;     -- reviews waiting for you
-update reviews set status = 'published' where id = 1;                        -- approve a review (shows on the site within about 5 minutes)
-update reviews set status = 'hidden' where id = 1;                           -- hide it
+## Loaders
+- Property cards show shimmer skeletons while loading (first page, filter change, next page).
+- Tap a property card -> **full-screen loader** blocks every tap until the page opens, so 2-3 cards cannot be opened together (`NavLoader.tsx`).
+- Buttons (enquiry) show a spinner; map shows a loader until it is ready; every route has a `loading.tsx`.
+
+## Rent filter
+`FilterPanel.tsx` uses two stacked range inputs, so **both min and max** handles drag (touch + mouse + keyboard).
+
+## Pagination
+`hooks/useInfiniteListings.ts` loads `PAGE_SIZE` (12) properties per page with RTK Query (`limit` + `offset`).
+While more can load: a loader shows below the list and the footer is hidden (`body[data-more="1"]`). After the last property the footer appears.
+Crawlable pages: `/page/2`, `/rooms-in/varanasi/page/2` ... (clean URLs, cached, linked from the hidden `Pager`).
+
+## Project structure
 ```
-After you create an owner's login, tell them the app link, their email and password (see the app's `SUPABASE_SETUP.md`).
-
-## 4. Add a blog article
-Create a file in `content/blog/`, for example `my-new-article.md`:
+src/app          routes (pages, sitemap, robots, error pages)
+src/components   UI pieces (Header, Listings, PropertyCard, FilterPanel, ...)
+src/hooks        useInfiniteListings (paging + RTK Query), useStickyPanel
+src/lib          config, types, data (server fetch), supabase rpc, seo helpers, posts
+src/store        RTK Query api + store
+src/content      posts.json (24 blogs)
+supabase         optional SQL (indexes)
 ```
----
-title: "Your title (about 60 characters)"
-description: "One or two sentences that appear on Google (under 160 characters)."
-category: "Rent"
-date: "2026-12-01"
-emoji: "📝"
-keywords: ["keyword one", "keyword two"]
----
 
-Your article in plain text. Use ## for headings and - for lists.
-```
-The page address is `/blog/my-new-article`. It appears in the blog, the sitemap and the slider on its own. Keep writing: 2 to 4 helpful articles a month is better for Google than many short ones.
+## Speed
+- Home, area pages, property pages: static + cached, rebuilt in the background (`revalidate` 5-10 min). Blogs are built once at deploy.
+- Data calls are cached by Next.js; the browser only calls Supabase for next pages / filters / enquiry.
+- Photos: lazy, `srcset`, first photo high priority, max 4 per card. Turn on `NEXT_PUBLIC_IMAGE_TRANSFORM=true` if your Supabase plan has Image Transformations.
+- Blog list sends only titles to the browser (no article HTML). No splash screen. Fonts via `next/font`.
 
-## 5. Change text, prices and questions
-Everything is in `src/lib/site.ts`: company name, tagline, WhatsApp number, plans and prices, features, steps and FAQ. Keep the plans in step with the app (`src/utils/plans.ts` in the app).
+## SEO checklist (done in code)
+Unique title/description/canonical per page, Open Graph + Twitter, sitemap with every live property and area, robots, JSON-LD
+(Organization, WebSite, ItemList, Product+Offer, Accommodation+geo, BreadcrumbList, FAQPage, Article, SoftwareApplication),
+server-rendered HTML for all content, clean /page/n URLs, 301 to the clean property URL, `notFound()` for removed properties (no thin pages), lazy images with alt text.
+After deploy: add the site in Google Search Console, submit `/sitemap.xml`, set `NEXT_PUBLIC_GOOGLE_VERIFICATION`.
 
-## 6. Put it online (free)
-1. Put this folder on GitHub (a private repository is fine).
-2. Go to vercel.com, sign in with GitHub, click **Add New > Project**, pick the repository and add the environment variables from `.env.example`.
-3. Click **Deploy**.
-4. Buy your domain (for example kirayasaathi.in). In Vercel: Project > Settings > Domains > add it, then copy the DNS records Vercel shows into your domain provider. Set `NEXT_PUBLIC_SITE_URL` to your real domain and redeploy.
+## Google Maps
+Enable **Maps Embed API** in Google Cloud, put the key in `NEXT_PUBLIC_GOOGLE_MAPS_KEY`, and restrict it to your domain (HTTP referrers).
+The pin uses the property `lat`/`lng` (database gives about 100 m accuracy on purpose).
 
-## 7. Get found on Google
-1. Open Google Search Console, add your domain, and copy the verification code into `NEXT_PUBLIC_GOOGLE_VERIFICATION`, then redeploy.
-2. Submit `https://yourdomain/sitemap.xml` in Search Console.
-3. Create a free Google Business Profile if you have an office.
-4. Share your articles on WhatsApp and social media, and ask happy owners to write a review on the site.
-5. SEO is slow: expect weeks or months. Publishing helpful articles regularly is the best thing you can do.
+## Change text / brand
+`src/lib/config.ts` (name, city, WhatsApp), `src/app/for-owners/page.tsx` (plans), `src/content/posts.json` (blogs).
+Enquiries are sent with `site: "gharsaathi"`, so owners see "New lead from GharSaathi" in the app.
 
-## 8. The app download link
-Upload the APK (Supabase Storage public bucket, Google Drive or GitHub Releases), set `NEXT_PUBLIC_APK_URL`, and send `https://yourdomain/download` only to owners you approved. They still need a login from you.
+## Design
+`src/app/globals.css` is the original CSS of the preview (header, hero, cards, filters, footer, download page, blog). Components use the same class names as the preview. Extra rules are at the bottom of the file under "additions".
 
-## Notes
-- The WhatsApp number comes from `NEXT_PUBLIC_WHATSAPP` (digits with country code, for example 919876543210).
-- The forms have a hidden spam trap and a small rate limit. For heavy traffic add a captcha later.
-- The admin panel will be a separate project that uses the Supabase service key on its own server. Never put that key in this website.
-- Run `npm run build` once on your computer before deploying to catch any mistakes.
+## Before you go live (checklist)
+1. `npm install` then `npm run build` on your computer. Fix anything it shows, then deploy (Vercel: import the repo, add the same variables from `.env.local`).
+2. Set `NEXT_PUBLIC_SITE_URL` to your real domain, then redeploy (it is used for canonical URLs and the sitemap).
+3. Restrict the Google Maps key to your domain. Never put the Supabase service_role key in any `NEXT_PUBLIC_` variable.
+4. Run `supabase/24_website_indexes.sql` once. Test an enquiry end to end (it must arrive as a lead in the app).
+5. Google Search Console: add the site, submit `/sitemap.xml`, check a property page with the Rich Results Test.
+6. Run Lighthouse on `/` and a property page (mobile). Fix photo size first if the score is low.
+
+## Razorpay plan payment (/pay) and free-trial form (/free-trial)
+
+**Owner pays from the app:** App > Plans > Pay opens `https://YOUR-SITE/pay?t=TOKEN`. The page reads the order with the
+Supabase service_role key (server only), opens Razorpay Checkout, verifies the signature in `/api/pay/verify`, and
+`/api/razorpay/webhook` is the safety net. Full step by step: **RAZORPAY_SETUP.md**.
+
+**Free trial:** `/free-trial` shows the form. It saves the request in Supabase (`trial_requests`) and then offers a
+WhatsApp message with the same details. Read requests in Supabase: `select * from trial_requests order by created_at desc;`
+
+SQL to run once in Supabase (after the app's parts 19 and 20): `supabase/22_razorpay_payments.sql` and `supabase/25_trial_requests.sql`.
+
+Secrets (set in Cloudflare, never NEXT_PUBLIC_): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`.
+Deploy to Cloudflare: `npm install` then `npm run deploy` (OpenNext, same as the old owner site).
