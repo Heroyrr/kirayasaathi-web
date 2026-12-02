@@ -262,3 +262,6 @@ body[data-more="1"] #site-footer{display:none}
 .pdone{margin-top:22px}.pfull{width:100%}.pdone .go{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .ptick{margin:0 auto;display:flex;width:56px;height:56px;align-items:center;justify-content:center;border-radius:50%;background:var(--gr);color:#fff;font-size:30px}
 .perr{margin-top:14px;padding:10px 12px;border-radius:14px;background:var(--bg)}.perr a{font-weight:600;color:var(--pri);text-decoration:underline}
+.own.wa{background:linear-gradient(135deg,#128c4a,#25d366);border-color:#fff}
+.ow-ic.wa{background:#25d366;padding:0;display:grid;place-items:center;animation:none;box-shadow:0 0 0 2px rgba(255,255,255,.9)}
+.own.wa .ow-tx small{color:#eafff1}
